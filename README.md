@@ -6,7 +6,7 @@ Steam판 **Trick × Trick** 비공식 한국어 패치 저장소입니다.
 
 [Steam 공식 상점](https://store.steampowered.com/app/4322230/)
 
-<img width="850" height="478" alt="타이틀 화면" src="assets/screenshots/01-title.jpg" />
+<img width="850" height="478" alt="타이틀 화면" src="assets/screenshots/01-title-ko-20261130.jpg" />
 <img width="850" height="478" alt="게임 연출 화면" src="assets/screenshots/02-cutin.jpg" />
 <img width="850" height="478" alt="한국어 재판 화면" src="assets/screenshots/03-trial.jpg" />
 
