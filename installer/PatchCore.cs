@@ -35,8 +35,10 @@ internal static class PatchEngine
 {
     internal sealed class Entry
     {
-        internal string Path, Original, Patched;
-        internal Entry(string path, string original, string patched) { Path = path; Original = original; Patched = patched; }
+        internal string Path, Original, Patched, PreviousPatched;
+        internal bool AddedInRefresh;
+        internal Entry(string path, string original, string patched, string previousPatched = null, bool addedInRefresh = false)
+        { Path = path; Original = original; Patched = patched; PreviousPatched = previousPatched; AddedInRefresh = addedInRefresh; }
     }
     // Generated from the verified, frozen build 24745098 inputs.
     internal static readonly Entry[] Files = BuildManifest.Files;
@@ -136,16 +138,40 @@ internal static class PatchEngine
                 try { item.Stream = new FileStream(file, FileMode.Open, verify ? FileAccess.Read : FileAccess.ReadWrite, FileShare.None); }
                 catch (Exception e) { throw new IOException("파일을 열 수 없습니다: " + entry.Path + "\r\n게임과 파일 사용 프로그램을 종료하고 설치 폴더의 쓰기 권한을 확인하세요.", e); }
                 locked.Add(item); item.Before = Digest(item.Stream);
-                if (item.Before != entry.Original && item.Before != entry.Patched) throw new InvalidOperationException("알 수 없는 변경을 발견했습니다: " + entry.Path + "\r\nSteam 파일 무결성 검사로 원본을 복구한 뒤 설치하세요.");
+                if (item.Before != entry.Original && item.Before != entry.Patched && item.Before != entry.PreviousPatched) throw new InvalidOperationException("알 수 없는 변경을 발견했습니다: " + entry.Path + "\r\nSteam 파일 무결성 검사로 원본을 복구한 뒤 설치하세요.");
             }
-            if (verify) { progress("지원 버전 및 패치 대상 6개 파일 검사 통과."); return; }
+            if (verify) { progress("지원 버전 및 패치 대상 " + Files.Length + "개 파일 검사 통과."); return; }
             bool needsChange = locked.Exists(delegate(Locked f) { return f.Before != (restore ? f.Entry.Original : f.Entry.Patched); });
             if (restore && !needsChange) { progress("이미 원본 상태입니다."); return; }
             if (Directory.Exists(backup))
             {
-                foreach (Entry entry in Files)
-                    if (!File.Exists(Inside(backup, entry.Path)) || Hash(Inside(backup, entry.Path)) != entry.Original)
-                        throw new InvalidDataException("원본 백업이 없거나 손상되었습니다. 백업을 보존하고 Steam 파일 무결성 검사를 이용하세요.");
+                // Older v1.0.0 packages did not touch the logo asset. Extend their
+                // backup only from its still-original, locked on-disk file.
+                var missing = new List<Locked>();
+                foreach (Locked item in locked)
+                {
+                    Entry entry = item.Entry;
+                    string saved = Inside(backup, entry.Path);
+                    if (File.Exists(saved))
+                    {
+                        if (Hash(saved) != entry.Original)
+                            throw new InvalidDataException("원본 백업이 손상되었습니다. 백업을 보존하고 Steam 파일 무결성 검사를 이용하세요.");
+                    }
+                    else if (entry.AddedInRefresh && item.Before == entry.Original) missing.Add(item);
+                    else throw new InvalidDataException("원본 백업이 없거나 손상되었습니다. 백업을 보존하고 Steam 파일 무결성 검사를 이용하세요.");
+                }
+                foreach (Locked item in missing)
+                {
+                    string saved = Inside(backup, item.Entry.Path);
+                    string pending = saved + ".pending-" + Guid.NewGuid().ToString("N");
+                    try
+                    {
+                        Save(item.Stream, pending);
+                        if (Hash(pending) != item.Entry.Original) throw new IOException("추가 원본 백업 검증 실패.");
+                        File.Move(pending, saved);
+                    }
+                    finally { if (File.Exists(pending)) File.Delete(pending); }
+                }
             }
             else
             {
