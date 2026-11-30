@@ -6,6 +6,10 @@ Steam판 **Trick × Trick** 비공식 한국어 패치 저장소입니다.
 
 [Steam 공식 상점](https://store.steampowered.com/app/4322230/)
 
+<img width="850" height="478" alt="타이틀 화면" src="assets/screenshots/01-title.jpg" />
+<img width="850" height="478" alt="게임 연출 화면" src="assets/screenshots/02-cutin.jpg" />
+<img width="850" height="478" alt="한국어 재판 화면" src="assets/screenshots/03-trial.jpg" />
+
 ## 배포본
 
 [최신 릴리스](https://github.com/etashi04/Trick-x-Trick/releases/latest)에서 다운로드할 수 있습니다.
